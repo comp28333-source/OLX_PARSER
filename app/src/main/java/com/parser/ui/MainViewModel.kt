@@ -27,7 +27,7 @@ data class FeedFilter(
     val profileId: String? = null,
     val scope: LocationScope? = null,
     val onlyFavorites: Boolean = false,
-    val onlyDeals: Boolean = true
+    val onlyDeals: Boolean = false
 )
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {

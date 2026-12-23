@@ -179,7 +179,7 @@ class ConfigManager private constructor(context: Context) {
                 notifications = NotificationSettings(
                     mode = NotificationMode.BOTH,
                     groupSimilar = true,
-                    minScoreToNotify = 60,
+                    minScoreToNotify = 25,
                     quietHours = QuietHours(enabled = true, from = "23:00", to = "08:00"),
                     telegram = TelegramSettings(enabled = false, botToken = "", chatId = ""),
                     systemNotification = SystemNotificationSettings(
@@ -193,17 +193,17 @@ class ConfigManager private constructor(context: Context) {
             searchProfiles = listOf(
                 SearchProfile(
                     id = "gaming_laptop",
-                    name = "Мощный ноутбук по дешёвке",
+                    name = "Ноутбук (Чернигов)",
                     enabled = true,
                     site = "OLX_UA",
                     query = "ноутбук rtx",
                     categoryPath = null,
                     location = LocationConfig(
-                        preferredCitySlug = "zaporizhzhia",
+                        preferredCitySlug = "chernigov",
                         searchRadiusKm = 30,
                         localCityScoreBonus = 25,
                         fallbackToAllUkraine = true,
-                        minScoreForUkraine = 75
+                        minScoreForUkraine = 50
                     ),
                     minPrice = 8000,
                     maxPrice = 28000,

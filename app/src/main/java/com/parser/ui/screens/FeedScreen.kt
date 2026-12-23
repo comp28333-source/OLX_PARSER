@@ -126,7 +126,7 @@ private fun FilterBar(
         FilterChip(
             selected = filter.onlyDeals,
             onClick = { onUpdateFilter { it.copy(onlyDeals = !it.onlyDeals) } },
-            label = { Text("🔥 Выгодные", fontSize = 12.sp) }
+            label = { Text("🔥 Топ-выгодные", fontSize = 12.sp) }
         )
         FilterChip(
             selected = filter.scope == LocationScope.LOCAL,
@@ -184,7 +184,7 @@ private fun ListingCard(
                             .padding(horizontal = 6.dp, vertical = 2.dp)
                     )
                     Text(
-                        "Score: ${item.score}", fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                        "Рейтинг: ${item.score}", fontSize = 11.sp, fontWeight = FontWeight.Bold,
                         color = AppColors.Primary
                     )
                     if (item.discountPercent > 0) {

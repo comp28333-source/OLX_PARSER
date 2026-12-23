@@ -47,7 +47,7 @@ data class GlobalSettings(
 data class NotificationSettings(
     val mode: NotificationMode = NotificationMode.BOTH,
     val groupSimilar: Boolean = true,
-    val minScoreToNotify: Int = 60,
+    val minScoreToNotify: Int = 25,
     val quietHours: QuietHours = QuietHours(),
     val telegram: TelegramSettings = TelegramSettings(),
     val systemNotification: SystemNotificationSettings = SystemNotificationSettings()
@@ -81,11 +81,11 @@ data class SystemNotificationSettings(
 @Immutable
 @Serializable
 data class LocationConfig(
-    val preferredCitySlug: String = "zaporizhzhia",
+    val preferredCitySlug: String = "chernigov",
     val searchRadiusKm: Int = 30,
     val localCityScoreBonus: Int = 25,
     val fallbackToAllUkraine: Boolean = true,
-    val minScoreForUkraine: Int = 75
+    val minScoreForUkraine: Int = 50
 )
 
 @Immutable

@@ -46,14 +46,24 @@ fun SettingsScreen(
                 FilterChip(
                     selected = settings.notifications.mode == m,
                     onClick = { onUpdate { it.copy(notifications = it.notifications.copy(mode = m)) } },
-                    label = { Text(m.name, fontSize = 12.sp) }
+                    label = {
+                        Text(
+                            when (m) {
+                                NotificationMode.SYSTEM_TRAY -> "В шторку"
+                                NotificationMode.TELEGRAM -> "Telegram"
+                                NotificationMode.BOTH -> "Шторка + TG"
+                                NotificationMode.NONE -> "Выкл."
+                            },
+                            fontSize = 12.sp
+                        )
+                    }
                 )
             }
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(intervalStr, { intervalStr = it }, label = { Text("Интервал (мин)") }, modifier = Modifier.weight(1f), singleLine = true)
-            OutlinedTextField(minScoreStr, { minScoreStr = it }, label = { Text("Мин. Score") }, modifier = Modifier.weight(1f), singleLine = true)
+            OutlinedTextField(minScoreStr, { minScoreStr = it }, label = { Text("Мин. рейтинг") }, modifier = Modifier.weight(1f), singleLine = true)
         }
 
         Row(verticalAlignment = Alignment.CenterVertically) {
