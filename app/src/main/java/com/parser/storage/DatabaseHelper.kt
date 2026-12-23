@@ -4,6 +4,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import com.parser.model.FeedSort
 import com.parser.model.Listing
 import com.parser.model.LocationScope
 import com.parser.model.LogEntry
@@ -52,6 +53,7 @@ class DatabaseHelper private constructor(context: Context) :
                 is_favorite INTEGER NOT NULL DEFAULT 0,
                 is_notified INTEGER NOT NULL DEFAULT 0,
                 created_at INTEGER NOT NULL,
+                published_at INTEGER NOT NULL DEFAULT 0,
                 updated_at INTEGER NOT NULL,
                 UNIQUE(external_id, profile_id)
             )""".trimIndent())
@@ -77,7 +79,7 @@ class DatabaseHelper private constructor(context: Context) :
         db.execSQL("CREATE INDEX idx_logs_time ON logs(created_at DESC)")
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {}
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) { if (oldVersion < 2) { runCatching { db.execSQL("ALTER TABLE listings ADD COLUMN published_at INTEGER NOT NULL DEFAULT 0") }; db.execSQL("UPDATE listings SET published_at = created_at WHERE published_at = 0") } }
 
     fun calculateMedianPrice(profileId: String, minSamples: Int): Int? {
         val prices = mutableListOf<Int>()
@@ -139,7 +141,7 @@ class DatabaseHelper private constructor(context: Context) :
             put("is_ignored", if (existingIgnored || listing.isIgnored) 1 else 0)
             put("is_favorite", if (existingFav || listing.isFavorite) 1 else 0)
             put("is_notified", if (existingNotified || listing.isNotified) 1 else 0)
-            put("created_at", if (exists) existingCreatedAt else now); put("updated_at", now)
+            put("published_at", listing.publishedAt); put("created_at", if (exists) existingCreatedAt else now); put("updated_at", now)
         }
 
         var priceChange: PriceChangeEvent? = null
@@ -190,25 +192,33 @@ class DatabaseHelper private constructor(context: Context) :
         _changesFlow.tryEmit(Unit)
     }
 
+    fun deleteProfileListings(profileId: String, keepFavorites: Boolean = true) {
+        if (keepFavorites) writableDatabase.delete("listings", "profile_id = ? AND is_favorite = 0", arrayOf(profileId))
+        else { writableDatabase.delete("listings", "profile_id = ?", arrayOf(profileId)); writableDatabase.delete("price_history", "profile_id = ?", arrayOf(profileId)) }
+        _changesFlow.tryEmit(Unit)
+    }
+
     fun getListings(
-        profileId: String? = null, scope: LocationScope? = null,
-        onlyFavorites: Boolean = false, includeIgnored: Boolean = false,
-        minScore: Int? = null, limit: Int = 200
+        profileId: String? = null, activeProfileIds: List<String> = emptyList(),
+        scope: LocationScope? = null, onlyFavorites: Boolean = false,
+        includeIgnored: Boolean = false, minScore: Int? = null,
+        sort: FeedSort = FeedSort.NEWEST, limit: Int = 200
     ): List<Listing> {
+        if (profileId == null && activeProfileIds.isEmpty()) return emptyList()
         val where = mutableListOf<String>(); val args = mutableListOf<String>()
         if (!includeIgnored) where.add("is_ignored = 0")
         if (onlyFavorites) where.add("is_favorite = 1")
         if (!profileId.isNullOrBlank()) { where.add("profile_id = ?"); args.add(profileId) }
+        else { where.add("profile_id IN (${activeProfileIds.joinToString(",") { "?" }})"); args.addAll(activeProfileIds) }
         if (scope != null) { where.add("location_scope = ?"); args.add(scope.name) }
         if (minScore != null) { where.add("score >= ?"); args.add(minScore.toString()) }
         val wSql = if (where.isEmpty()) "" else "WHERE ${where.joinToString(" AND ")}"
-        val sql = """
-            SELECT id, external_id, profile_id, title, price, currency, url, image_url,
-                   location_text, location_scope, seller_name, is_private, score,
-                   median_price, discount_percent, matched_reasons, is_ignored,
-                   is_favorite, is_notified, created_at, updated_at
-            FROM listings $wSql ORDER BY updated_at DESC, score DESC LIMIT ?
-        """.trimIndent()
+        val orderSql = when (sort) {
+            FeedSort.NEWEST -> "ORDER BY published_at DESC, id DESC"
+            FeedSort.CHEAPEST -> "ORDER BY price ASC, published_at DESC"
+            FeedSort.BEST_SCORE -> "ORDER BY score DESC, published_at DESC"
+        }
+        val sql = "SELECT id, external_id, profile_id, title, price, currency, url, image_url, location_text, location_scope, seller_name, is_private, score, median_price, discount_percent, matched_reasons, is_ignored, is_favorite, is_notified, created_at, updated_at, published_at FROM listings $wSql $orderSql LIMIT ?"
         args.add(limit.toString())
         val res = mutableListOf<Listing>()
         readableDatabase.rawQuery(sql, args.toTypedArray()).use { c ->
@@ -223,7 +233,7 @@ class DatabaseHelper private constructor(context: Context) :
                     medianPrice = if (c.isNull(13)) null else c.getInt(13), discountPercent = c.getInt(14),
                     matchedReasons = r.split("\n").filter { it.isNotBlank() },
                     isIgnored = c.getInt(16) == 1, isFavorite = c.getInt(17) == 1,
-                    isNotified = c.getInt(18) == 1, createdAt = c.getLong(19), updatedAt = c.getLong(20)
+                    isNotified = c.getInt(18) == 1, createdAt = c.getLong(19), updatedAt = c.getLong(20), publishedAt = c.getLong(21)
                 ))
             }
         }
@@ -285,7 +295,7 @@ class DatabaseHelper private constructor(context: Context) :
 
     companion object {
         private const val DB_NAME = "olx_parser.db"
-        private const val DB_VERSION = 1
+        private const val DB_VERSION = 2
         @Volatile private var instance: DatabaseHelper? = null
         fun getInstance(context: Context): DatabaseHelper =
             instance ?: synchronized(this) { instance ?: DatabaseHelper(context).also { instance = it } }

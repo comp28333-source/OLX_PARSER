@@ -10,6 +10,8 @@ enum class LocationScope {
 }
 
 @Serializable
+enum class FeedSort { NEWEST, CHEAPEST, BEST_SCORE }
+
 enum class NotificationMode {
     SYSTEM_TRAY,
     TELEGRAM,
@@ -122,7 +124,8 @@ data class SearchProfile(
     val onlyPrivateSellers: Boolean = false,
     val notifyOnPriceDropPercent: Int = 5,
     val notificationModeOverride: NotificationMode? = null,
-    val customRegexFilters: List<String> = emptyList()
+    val customRegexFilters: List<String> = emptyList(),
+    val titleMustContainQuery: Boolean = false
 )
 
 @Immutable
@@ -147,6 +150,7 @@ data class Listing(
     val isIgnored: Boolean = false,
     val isFavorite: Boolean = false,
     val isNotified: Boolean = false,
+    val publishedAt: Long = System.currentTimeMillis(),
     val createdAt: Long = System.currentTimeMillis(),
     val updatedAt: Long = System.currentTimeMillis()
 )

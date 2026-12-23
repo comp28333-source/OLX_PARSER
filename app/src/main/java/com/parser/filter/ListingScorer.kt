@@ -31,6 +31,14 @@ class ListingScorer {
 
         val haystack = "${listing.title} ${listing.description}".lowercase()
 
+        if (profile.titleMustContainQuery) {
+            val titleLow = listing.title.lowercase()
+            val qWords = profile.query.lowercase().split(Regex("\\s+")).filter { it.length >= 2 }
+            if (qWords.isNotEmpty() && qWords.any { !titleLow.contains(it) }) {
+                return ScoringResult(false, listing, false, "Нет ключевого слова в заголовке")
+            }
+        }
+
         for (stop in profile.hardStopKeywords) {
             val k = stop.trim().lowercase()
             if (k.isNotEmpty() && haystack.contains(k)) {

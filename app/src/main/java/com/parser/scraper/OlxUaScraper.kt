@@ -7,6 +7,7 @@ import com.parser.model.SearchProfile
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
 import java.net.URLEncoder
+import java.util.Calendar
 
 class OlxUaScraper : MarketplaceScraper {
 
@@ -52,7 +53,7 @@ class OlxUaScraper : MarketplaceScraper {
             if (city != null) append(city).append("/")
             append("q-").append(qSlug).append("/")
         }
-        val params = mutableListOf("search%5Border%5D=created_at:desc")
+        val params = mutableListOf("search%5Border%5D=created_at%3Adesc")
         if (profile.minPrice > 0) params.add("search%5Bfilter_float_price:from%5D=${profile.minPrice}")
         if (profile.maxPrice > 0) params.add("search%5Bfilter_float_price:to%5D=${profile.maxPrice}")
         if (city != null && profile.location.searchRadiusKm > 0) {
@@ -73,6 +74,7 @@ class OlxUaScraper : MarketplaceScraper {
             if (found.isNotEmpty()) { cards = found; break }
         }
         val result = mutableListOf<Listing>()
+        var idx = 0
         for (card in cards) {
             val linkEl = firstMatch(card, OlxSelectors.linkSelectors) ?: continue
             val rawHref = linkEl.attr("href").trim()
@@ -97,11 +99,14 @@ class OlxUaScraper : MarketplaceScraper {
                 ?: imgEl?.attr("data-src")?.takeIf { it.startsWith("http") } ?: ""
             val imageUrl = if (rawImg.contains("no_thumbnail") || rawImg.endsWith(".svg")) "" else rawImg
 
+            val isTop = card.selectFirst("[data-testid=adCard-featured]") != null || card.text().contains("ТОП")
+            val pubAt = parseOlxDate(locText, idx++, isTop)
             result.add(
                 Listing(
                     externalId = extId, profileId = profile.id, title = title,
                     price = price, currency = profile.currency, url = cleanUrl,
-                    imageUrl = imageUrl, locationText = locText, locationScope = scope
+                    imageUrl = imageUrl, locationText = locText, locationScope = scope,
+                    publishedAt = pubAt
                 )
             )
         }
@@ -124,5 +129,30 @@ class OlxUaScraper : MarketplaceScraper {
             if (el != null && el.text().isNotBlank()) return el.text().trim()
         }
         return ""
+    }
+
+    private fun parseOlxDate(locText: String, idx: Int, isTop: Boolean): Long {
+        val now = System.currentTimeMillis()
+        if (isTop) return now - 86_400_000L * 7 - idx * 1000L
+        val low = locText.lowercase()
+        val timeMatch = Regex("(\\d{1,2}):(\\d{2})").find(low)
+        val cal = Calendar.getInstance()
+        if (low.contains("сьогодні") || low.contains("сегодня")) {
+            if (timeMatch != null) {
+                cal.set(Calendar.HOUR_OF_DAY, timeMatch.groupValues[1].toInt())
+                cal.set(Calendar.MINUTE, timeMatch.groupValues[2].toInt())
+                cal.set(Calendar.SECOND, 0)
+            }
+            return cal.timeInMillis - idx * 10L
+        }
+        if (low.contains("вчора") || low.contains("вчера")) {
+            cal.add(Calendar.DAY_OF_YEAR, -1)
+            if (timeMatch != null) {
+                cal.set(Calendar.HOUR_OF_DAY, timeMatch.groupValues[1].toInt())
+                cal.set(Calendar.MINUTE, timeMatch.groupValues[2].toInt())
+            }
+            return cal.timeInMillis - idx * 10L
+        }
+        return now - 86_400_000L * 2 - idx * 1000L
     }
 }

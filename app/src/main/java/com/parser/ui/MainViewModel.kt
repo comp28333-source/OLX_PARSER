@@ -3,6 +3,7 @@ package com.parser.ui
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.parser.model.FeedSort
 import com.parser.model.GlobalSettings
 import com.parser.model.Listing
 import com.parser.model.ListingAlert
@@ -27,7 +28,8 @@ data class FeedFilter(
     val profileId: String? = null,
     val scope: LocationScope? = null,
     val onlyFavorites: Boolean = false,
-    val onlyDeals: Boolean = false
+    val onlyDeals: Boolean = false,
+    val sort: FeedSort = FeedSort.NEWEST
 )
 
 class MainViewModel(app: Application) : AndroidViewModel(app) {
@@ -68,9 +70,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             val minSc = if (f.onlyDeals) cfg.globalSettings.notifications.minScoreToNotify else null
             _listings.value = engine.db.getListings(
                 profileId = f.profileId,
+                activeProfileIds = cfg.searchProfiles.map { it.id },
                 scope = f.scope,
                 onlyFavorites = f.onlyFavorites,
                 minScore = minSc,
+                sort = f.sort,
                 limit = 200
             )
             _stats.value = engine.db.getProfileStats(cfg.searchProfiles, cfg.globalSettings.notifications.minScoreToNotify)
@@ -111,13 +115,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun upsertProfile(p: SearchProfile) {
         engine.configManager.upsertProfile(p).fold(
-            onSuccess = { _messages.tryEmit("Профиль сохранён") },
+            onSuccess = { viewModelScope.launch(Dispatchers.IO) { engine.db.deleteProfileListings(p.id, keepFavorites = true) }; _messages.tryEmit("Профиль сохранён. Нажми Скан!") },
             onFailure = { _messages.tryEmit("Ошибка: ${it.message}") }
         )
     }
 
     fun deleteProfile(id: String) {
-        engine.configManager.deleteProfile(id)
+        engine.configManager.deleteProfile(id); viewModelScope.launch(Dispatchers.IO) { engine.db.deleteProfileListings(id, keepFavorites = false) }; if (_filter.value.profileId == id) updateFilter { it.copy(profileId = null) }
         _messages.tryEmit("Профиль удалён")
     }
 

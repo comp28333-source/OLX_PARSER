@@ -106,6 +106,7 @@ private fun ProfileEditDialog(initial: SearchProfile, onDismiss: () -> Unit, onS
     var maxP by remember { mutableStateOf(initial.maxPrice.toString()) }
     var fallbackUa by remember { mutableStateOf(initial.location.fallbackToAllUkraine) }
     var onlyPrivate by remember { mutableStateOf(initial.onlyPrivateSellers) }
+    var titleOnly by remember { mutableStateOf(initial.titleMustContainQuery) }
     var showAdvanced by remember { mutableStateOf(false) }
     var stops by remember { mutableStateOf(initial.hardStopKeywords.joinToString(", ")) }
     var mustAny by remember { mutableStateOf(initial.mustContainAny.joinToString(", ")) }
@@ -168,9 +169,13 @@ private fun ProfileEditDialog(initial: SearchProfile, onDismiss: () -> Unit, onS
                 Checkbox(onlyPrivate, { onlyPrivate = it })
                 Text("Только от частных лиц (без магазинов)", color = AppColors.TextPrimary, fontSize = 13.sp)
             }
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { titleOnly = !titleOnly }) {
+                Checkbox(titleOnly, { titleOnly = it })
+                Text("Искать слово строго в названии", color = AppColors.TextPrimary, fontSize = 13.sp)
+            }
 
             TextButton(onClick = { showAdvanced = !showAdvanced }) {
-                Text(if (showAdvanced) "▲ Скрыть дополнительные фильтры" else "▼ Дополнительные фильтры (необязательно)", color = AppColors.Primary, fontSize = 13.sp)
+                Text(if (showAdvanced) "▲ Скрыть настройки Профи" else "⚙️ Режим Профи (стоп-слова, бонусы, рейтинг)", color = AppColors.Primary, fontSize = 13.sp)
             }
             AnimatedVisibility(visible = showAdvanced) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -203,6 +208,7 @@ private fun ProfileEditDialog(initial: SearchProfile, onDismiss: () -> Unit, onS
                                 minPrice = minP.toIntOrNull() ?: 0,
                                 maxPrice = maxP.toIntOrNull() ?: 500000,
                                 onlyPrivateSellers = onlyPrivate,
+                                titleMustContainQuery = titleOnly,
                                 location = initial.location.copy(
                                     preferredCitySlug = finalCity,
                                     searchRadiusKm = if (finalCity.isBlank() || finalCity.endsWith("-oblast")) 0 else radiusKm,
