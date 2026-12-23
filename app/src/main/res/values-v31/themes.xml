@@ -1,0 +1,10 @@
+<resources>
+    <style name="Theme.OParser" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">@color/app_bg</item>
+        <item name="android:statusBarColor">@color/app_bg</item>
+        <item name="android:navigationBarColor">@color/app_bg</item>
+        <item name="android:windowSplashScreenBackground">#12151B</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_logo</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@android:color/transparent</item>
+    </style>
+</resources>

@@ -1,0 +1,9 @@
+<resources>
+    <style name="Theme.OParser" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">@color/app_bg</item>
+        <item name="android:statusBarColor">@color/app_bg</item>
+        <item name="android:navigationBarColor">@color/app_bg</item>
+    </style>
+
+    <color name="app_bg">#12151B</color>
+</resources>
